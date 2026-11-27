@@ -94,9 +94,23 @@ def rtv(known, maximum):
 def newage(known, maximum):
     home = "https://www.newagebd.net"
     client = Publisher("newagebd.net")
-    root = fromstring(client.get(home+"/news-sitemap/1.xml"))
-    urls = [canonical(node.findtext(SM+"loc")) for node in root if (node.findtext(SM+"loc") or "").startswith(home+"/post/")]
-    return fetch_details(client,urls,known,maximum)
+    try:
+        root = fromstring(client.get(home+"/news-sitemap/1.xml"))
+        urls = [canonical(node.findtext(SM+"loc")) for node in root if (node.findtext(SM+"loc") or "").startswith(home+"/post/")]
+        rows, errors = fetch_details(client,urls,known,maximum)
+        if rows or (urls and all(url in known for url in urls)):
+            return rows,errors
+    except (ValueError, ParseError, requests.RequestException) as error:
+        if isinstance(error, requests.HTTPError) and error.response is not None:
+            path = error.response.url or ""
+            resource = "robots.txt" if path.endswith("/robots.txt") else "publisher content"
+            errors = [f"Publisher returned HTTP {error.response.status_code} for {resource}"]
+        else:
+            errors = [str(error)]
+    fallback = parse_listing(Publisher("bd-news.com").get(INDEX+"new-age/"), publisher_host="newagebd.net", language="en")
+    if fallback:
+        return fallback,[]
+    return [],errors+["BD News supplied no dated original New Age links"]
 
 def tribune(known, maximum):
     home = "https://www.dhakatribune.com"
