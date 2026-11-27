@@ -34,3 +34,21 @@ class FeedTests(unittest.TestCase):
         with self.assertRaises(requests.HTTPError):
             collect_with_rss(publisher,primary,["https://example.com/feed"],trailing_id,"en")
         publisher.get.assert_not_called()
+
+    def test_ittefaq_listing_uses_dated_original_links(self):
+        from collector.adapters.ittefaq import parse_listing
+
+        def card(url, date):
+            return f'<article class="story" data-c="world" data-l="bn"><time datetime="{date}"></time><h2 class="hl"><a href="{url}">বিশ্বের সংবাদ</a></h2></article>'
+
+        good = card("https://www.ittefaq.com.bd/823332/story?utm_source=bd-news", "2026-11-28T05:00:00+06:00")
+        html = good + good + card("https://bd-news.com/823334/story", "2026-11-27T23:00:00Z") + card(
+            "https://www.ittefaq.com.bd/823335/story", "2026-11-26T23:00:00Z"
+        )
+        rows = parse_listing(html, datetime(2026,11,28,tzinfo=timezone.utc))
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["url"], "https://www.ittefaq.com.bd/823332/story")
+        self.assertEqual(rows[0]["headline"], "বিশ্বের সংবাদ")
+        self.assertEqual(rows[0]["published_at"], "2026-11-27T23:00:00+00:00")
+        self.assertEqual(rows[0]["category"], "International")
+        self.assertIsNone(rows[0]["image_url"])
