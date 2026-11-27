@@ -47,7 +47,7 @@ values ('00000000-0000-0000-0000-000000000000','Your name','admin');
 
 ## 4. Start cloud collection
 
-1. Open the repository’s **Settings → Secrets and variables → Actions → New repository secret**. Add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. Use the project URL and service role JWT from step 2.
+1. Open the repository’s **Settings → Secrets and variables → Actions → New repository secret**. Add `SUPABASE_SERVICE_ROLE_KEY` using the service role JWT from step 2. The workflow uses Vantage’s public production project URL directly. If deploying a copy against a different Supabase project, update `SUPABASE_URL` in `.github/workflows/collect.yml` before configuring that project’s service role key.
 2. In **Actions → Collect news**, enable the workflow if GitHub prompts you. Select **Run workflow** for the first run. Open the job to see which publishers succeeded. Open the Supabase `news_sources` table to see timestamps and errors.
 3. Enable additional publishers in the dashboard only when their terms or written permission cover Vantage’s newsroom use. Four sources with explicit commercial-use restrictions ship disabled. A published sitemap describes a discovery endpoint. Publisher permissions govern production use.
 4. The workflow runs on the default branch at minutes 03, 13, 23, 33, 43 and 53. GitHub can delay or drop scheduled runs under load and automatically disables schedules in public repositories after 60 days of repository inactivity. Inspect the workflow regularly, particularly if newsroom source status turns stale. GitHub Actions is a target cadence service without a 10-minute uptime guarantee. [GitHub scheduling documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
