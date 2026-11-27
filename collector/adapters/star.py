@@ -2,6 +2,10 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 from collector.core import Publisher, sitemap_articles, trailing_id, stamp
 
+from collector.feeds import collect_with_rss
+
+HOME = "https://www.thedailystar.net"
+
 def dates(soup):
     exact, day, edited = None, None, None
     for node in soup.select(".block-article-meta-block .normal-case"):
@@ -23,4 +27,7 @@ def dates(soup):
     return exact, day, edited
 
 def collect(known, maximum):
-    return sitemap_articles(Publisher("thedailystar.net"), "https://www.thedailystar.net", known, maximum, trailing_id, dates)
+    client = Publisher("thedailystar.net")
+    return collect_with_rss(client, lambda: sitemap_articles(client, HOME, known, maximum, trailing_id, dates),
+                            (HOME+"/news/rss.xml", HOME+"/top-news/rss.xml"), trailing_id, "en",
+                            supplement=True)

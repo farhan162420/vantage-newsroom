@@ -73,6 +73,20 @@ Probes performed on 28 November 2026 Bangladesh time. Robots rules apply to ever
 | Prothom Alo | The [news sitemap](https://www.prothomalo.com/news_sitemap.xml) advertised in [robots.txt](https://www.prothomalo.com/robots.txt) provides Bengali headlines, publication times, images and section paths. Article slugs are stable identifiers. | Disabled pending permission under its [terms](https://www.prothomalo.com/terms). |
 | Ittefaq | Its [robots file](https://www.ittefaq.com.bd/robots.txt) advertises a hyphenated [news sitemap](https://www.ittefaq.com.bd/news-sitemap.xml). It provides Bengali headlines, numeric identifiers, section paths, and timestamps with an explicit UTC offset. | Disabled pending permission under its [terms](https://www.ittefaq.com.bd/terms/). |
 
+### Verified fallbacks
+
+| Publisher | RSS fallback observed | Current production position |
+| --- | --- | --- |
+| The Business Standard | [Bangladesh](https://www.tbsnews.net/bangladesh/rss.xml), [World](https://www.tbsnews.net/world/rss.xml), [Economy](https://www.tbsnews.net/economy/rss.xml), [Sports](https://www.tbsnews.net/sports/rss.xml) | Sitemap and article metadata are primary. The four section feeds are used when primary collection fails transiently. The older site-wide feed is excluded. |
+| The Daily Star | [News](https://www.thedailystar.net/news/rss.xml), [Top News](https://www.thedailystar.net/top-news/rss.xml) | The two feeds supply precise publication times for matching URLs and additional recent entries once use is authorized. The site-wide RSS feed was stale. |
+| Daily Waadaa | [RSS](https://www.dailywaadaa.com/feed) | Current secondary feed behind the news sitemap. Production use needs authorization. |
+| Prothom Alo | [RSS](https://www.prothomalo.com/feed) | Current secondary feed behind the news sitemap. Its terms expressly cover RSS and restrict use to non-commercial purposes. |
+| Ittefaq | [RSS](https://www.ittefaq.com.bd/feed/) | Current secondary feed behind the news sitemap. The publisher-advertised trailing slash is required. Production use needs authorization. |
+
+For approved third-party or publisher syndication, set the GitHub Actions repository variable `VANTAGE_SYNDICATION_FEEDS` to a JSON mapping from publisher IDs to arrays of authorized HTTPS RSS 2.0 URLs. Then enable the relevant source in the administrator panel. When configured, the collector for that publisher uses the approved feeds exclusively. An indexed result must carry the original publisher URL and a timezone-aware publication date within 24 hours. This path stores only headline, link, publication time and publisher attribution plus inferred category/language. It does not import images or article text.
+
+The [Google News](https://news.google.com/) RSS samples for all five publishers used Google redirect URLs in place of original story links. [GDELT DOC API](https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/) requests failed in the execution environment. Its article list timestamp is a discovery time, so it is insufficient for the rolling feed. These indexes are discovery leads and are not production inputs. Robots, access denials and rate limits stop follow-up requests to the publisher rather than triggering an alternate route around the restriction.
+
 For a restricted publisher, ask for an authorized RSS feed, sitemap or licensing arrangement for internal editorial monitoring. If a publisher offers a different endpoint under permission, update its adapter and test it before enabling collection. English and Bengali are collected across sources. Sources that publish a separate edition on a different domain need a reviewed adapter for that domain. Excerpts and image URLs are optional and omitted when the selected metadata source lacks them.
 
 ## 7. Operating the newsroom

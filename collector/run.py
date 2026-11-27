@@ -1,4 +1,5 @@
 import argparse
+import json
 import os
 import re
 import sys
@@ -8,8 +9,25 @@ from urllib.parse import urlsplit
 
 import requests
 from collector.adapters import tbs, star, waadaa, alo, ittefaq
+from collector.core import Publisher, trailing_id
+from collector.feeds import authorized_feeds
 
 ADAPTERS = dict(tbs=tbs.collect, star=star.collect, waadaa=waadaa.collect, alo=alo.collect, ittefaq=ittefaq.collect)
+FEED_PUBLISHERS = {
+    "tbs": ("tbsnews.net", trailing_id, "en"),
+    "star": ("thedailystar.net", trailing_id, "en"),
+    "waadaa": ("dailywaadaa.com", lambda url: None, "en"),
+    "alo": ("prothomalo.com", lambda url: urlsplit(url).path.rsplit("/",1)[-1], "bn"),
+    "ittefaq": ("ittefaq.com.bd", trailing_id, "bn"),
+}
+
+def collect_articles(source, known, maximum):
+    configured = json.loads(os.environ.get("VANTAGE_SYNDICATION_FEEDS") or "{}")
+    feeds = configured.get(source)
+    if feeds:
+        host, identify, language = FEED_PUBLISHERS[source]
+        return authorized_feeds(feeds, Publisher(host), identify, language)
+    return ADAPTERS[source](known, maximum)
 
 class Store:
     def __init__(self):
@@ -44,8 +62,11 @@ def collect(source, store=None, maximum=16):
                 if len(entries) < 500:
                     break
                 offset += 500
-        articles, errors = ADAPTERS[source](known,maximum)
+        articles, errors = collect_articles(source, known, maximum)
         for item in articles:
+            if source != "tbs":
+                item["description"] = None
+                item["image_url"] = None
             if item["image_url"] and urlsplit(item["image_url"]).scheme != "https":
                 item["image_url"] = None
         if store:
