@@ -52,3 +52,15 @@ class FeedTests(unittest.TestCase):
         self.assertEqual(rows[0]["published_at"], "2026-11-27T23:00:00+00:00")
         self.assertEqual(rows[0]["category"], "International")
         self.assertIsNone(rows[0]["image_url"])
+
+    def test_index_matches_unique_original_title_and_publication_time(self):
+        from collector.adapters.additional import match_dated_headlines
+
+        listing = '<article class="story"><h2 class="hl"><a href="https://news.google.com/example">বাংলা খবর!</a></h2><time datetime="2026-11-27T23:00:00Z"></time></article>'
+        url = "https://dbcnews.tv/articles/182173"
+        original = (url, "বাংলা খবর")
+        now = datetime(2026,11,28,tzinfo=timezone.utc)
+        rows = match_dated_headlines([original], listing, now)
+        self.assertEqual(rows[0]["url"], url)
+        self.assertEqual(rows[0]["headline"], original[1])
+        self.assertFalse(match_dated_headlines([original,("https://dbcnews.tv/articles/182174",original[1])], listing, now))

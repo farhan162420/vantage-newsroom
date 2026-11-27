@@ -138,3 +138,7 @@ Checked on 28 November 2026 Bangladesh time against [GitHub Actions billing](htt
 ## Deployment record
 
 The current workspace verified the migration in a local PostgreSQL engine, the role and retention checks, the Python fixture tests, a production bundle build, and read-only live collection probes. Hosted authentication, GitHub scheduling, and a shared production URL require connected accounts and a provisioned Supabase project.
+
+### Additional personal-newsroom sources
+
+Dhaka Tribune uses its current news sitemap with RSS and BD News fallbacks. RTV Online and New Age read structured publication times from publisher pages listed in their archive or sitemap. DBC News and Channel 24 preserve original publisher links and use the timestamps shown by BD News only for unambiguous headline matches. Those timestamps can differ from the publisher's own time. Google redirect links, ambiguous matches, and undated entries are excluded from the rolling feed.

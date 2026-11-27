@@ -6,9 +6,9 @@ from collector.core import Publisher, canonical, category, clean, stamp, trailin
 
 LISTING = "https://bd-news.com/source/ittefaq/"
 
-def parse_listing(html, now=None):
+def parse_listing(html, now=None, *, publisher_host="ittefaq.com.bd", language="bn"):
     now = now or datetime.now(timezone.utc)
-    publisher = Publisher("ittefaq.com.bd")
+    publisher = Publisher(publisher_host)
     articles = {}
     soup = BeautifulSoup(html, "html.parser")
     for card in soup.select("article.story"):
@@ -30,7 +30,7 @@ def parse_listing(html, now=None):
             articles[url] = dict(
                 url=url, external_id=trailing_id(url), headline=headline, description=None,
                 image_url=None, category=category(url, card.get("data-c", "")),
-                language=card.get("data-l") if card.get("data-l") in {"bn","en"} else "bn",
+                language=card.get("data-l") if card.get("data-l") in {"bn","en"} else language,
                 published_at=published_at, publication_day=None, source_updated_at=None,
             )
     return list(articles.values())
