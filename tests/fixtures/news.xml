@@ -1,0 +1,6 @@
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+<url><loc>https://www.prothomalo.com/bangladesh/example?utm_campaign=fixture</loc><lastmod>2026-11-27T22:00:00+06:00</lastmod>
+<news:news><news:publication><news:language>bn</news:language></news:publication><news:publication_date>2026-11-27T20:00:00+06:00</news:publication_date><news:title>বাংলা শিরোনাম</news:title></news:news>
+<image:image><image:loc>https://www.prothomalo.com/example.jpg</image:loc></image:image>
+</url>
+</urlset>
