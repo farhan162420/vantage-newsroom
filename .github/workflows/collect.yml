@@ -23,4 +23,4 @@ jobs:
         env:
           SUPABASE_URL: https://geqictmbgokcslyrgijp.supabase.co
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          VANTAGE_SYNDICATION_FEEDS: ${{ vars.VANTAGE_SYNDICATION_FEEDS }}
+          VANTAGE_SYNDICATION_FEEDS: ${{ secrets.VANTAGE_SYNDICATION_FEEDS }}
