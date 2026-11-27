@@ -8,11 +8,11 @@ from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
 import requests
-from collector.adapters import tbs, star, waadaa, alo, ittefaq, additional
+from collector.adapters import tbs, star, waadaa, alo, ittefaq, additional, somoy
 from collector.core import Publisher, trailing_id
 from collector.feeds import authorized_feeds
 
-ADAPTERS = dict(tbs=tbs.collect, star=star.collect, waadaa=waadaa.collect, alo=alo.collect, ittefaq=ittefaq.collect, dbc=additional.dbc, rtv=additional.rtv, tribune=additional.tribune, newage=additional.newage, channel24=additional.channel24)
+ADAPTERS = dict(tbs=tbs.collect, star=star.collect, waadaa=waadaa.collect, alo=alo.collect, ittefaq=ittefaq.collect, dbc=additional.dbc, rtv=additional.rtv, tribune=additional.tribune, newage=additional.newage, channel24=additional.channel24, somoy=somoy.collect)
 FEED_PUBLISHERS = {
     "tbs": ("tbsnews.net", trailing_id, "en"),
     "star": ("thedailystar.net", trailing_id, "en"),
@@ -24,6 +24,7 @@ FEED_PUBLISHERS = {
     "tribune": ("dhakatribune.com", trailing_id, "en"),
     "newage": ("newagebd.net", trailing_id, "en"),
     "channel24": ("channel24bd.tv", trailing_id, "bn"),
+    "somoy": ("somoynews.com.bd", trailing_id, "bn"),
 }
 
 def collect_articles(source, known, maximum):
