@@ -24,6 +24,7 @@ try {
   insert into auth.users values ('${admin}'),('${editor}'),('${outsider}');
   `)
   await db.exec(await readFile(new URL('../supabase/migrations/202611280001_newsroom.sql',import.meta.url),'utf8'))
+  await db.exec(await readFile(new URL('../supabase/migrations/202611280002_rolling_news_feed.sql',import.meta.url),'utf8'))
   await db.query('insert into profiles values ($1,$2,$3),($4,$5,$6)',[admin,'Desk Admin','admin',editor,'Desk Editor','editor'])
   async function as(role, uid=''){
     await db.exec('reset role')
@@ -66,5 +67,25 @@ try {
   await db.exec("update articles set collected_at=now()-interval '40 days'")
   await db.exec('select prune()')
   assert.equal((await db.query('select * from articles')).rows.length,1)
+  await db.exec(`insert into public.articles(source_id,url,headline,category,language,published_at) values
+    ('alo','https://www.prothomalo.com/new','নতুন বাংলা খবর','Bangladesh','bn', now()-interval '2 hours'),
+    ('tbs','https://www.tbsnews.net/new','Newest English headline','Bangladesh','en', now()-interval '1 hour'),
+    ('tbs','https://www.tbsnews.net/old','Expired headline','Bangladesh','en', now()-interval '24 hours 1 second'),
+    ('tbs','https://www.tbsnews.net/future','Future headline','Bangladesh','en', now()+interval '1 hour')`)
+  await as('authenticated',editor)
+  const order = async (mode) => (await db.query("select source_id from newsroom_feed(sort_mode=>$1)",[mode])).rows.map(x=>x.source_id)
+  assert.deepEqual(await order('newest'),['tbs','alo'])
+  assert.deepEqual(await order('oldest'),['alo','tbs'])
+  assert.deepEqual(await order('source-az'),['alo','tbs'])
+  assert.deepEqual(await order('source-za'),['tbs','alo'])
+  const page = await db.query("select headline from newsroom_feed(sources=>array['alo'],search_text=>'বাংলা',page_size=>1)")
+  assert.equal(page.rows[0].headline,'নতুন বাংলা খবর')
+  assert.equal((await db.query("select * from newsroom_feed(archive=>true,view_name=>'saved')")).rows.length,1)
+  assert.deepEqual((await db.query("select newsroom_source_counts() counts")).rows[0].counts,{alo:1,tbs:1})
+  assert.equal((await db.query("select * from newsroom_source_health()")).rows.length,0)
+  await as('authenticated',admin)
+  assert.equal((await db.query("select * from newsroom_source_health()")).rows.length,5)
+  await as('anon')
+  await assert.rejects(db.query('select * from newsroom_feed()'))
   console.log('Database migration, Bengali search, deduplication, retention, leases and team permissions passed.')
 } finally {await db.close()}

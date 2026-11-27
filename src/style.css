@@ -176,3 +176,6 @@ progress{grid-column:1/-1;width:100%;height:8px;accent-color:#3069e4}
  .auth main{min-height:420px;padding:1.2rem}
 }
 .related ul{margin:0 0 1rem;padding-left:1.2rem}.related li{margin:.45rem 0}.related small{display:block;color:var(--muted)}.team-row{gap:.55rem;flex-wrap:wrap}.team-row>span{margin-right:auto}.panel>.check{margin-top:.65rem}
+.feed-timing{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:.35rem .9rem;font-variant-numeric:tabular-nums}
+.filters select[aria-label="News source"],.filters select[aria-label="Sort articles"]{background-color:var(--tint);font-weight:650}
+@media(max-width:570px){.feed-head{align-items:flex-start;flex-direction:column}.feed-timing{justify-content:flex-start}}

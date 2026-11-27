@@ -1,5 +1,6 @@
 import argparse
 import os
+import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -19,11 +20,16 @@ class Store:
     def call(self, method, path, data=None, params=None, output=True):
         response = requests.request(method, self.url + path, headers=self.headers, json=data, params=params, timeout=(8,30))
         if not response.ok:
-            raise RuntimeError(f"Database request failed ({response.status_code}): {path}: {response.text[:240]}")
+            raise RuntimeError(f"Database request failed ({response.status_code}): {path}")
         return response.json() if output and response.content else None
 
     def rpc(self, name, data=None):
         return self.call("POST", "rpc/" + name, data or {})
+
+def public_error(message):
+    message = re.sub(r"https?://\S+", "[URL]", message)
+    message = re.sub(r"(?i)(bearer\s+|apikey[=:]\s*)[^\s,]+", r"\1[redacted]", message)
+    return message[:240]
 
 def collect(source, store=None, maximum=16):
     attempted = datetime.now(timezone.utc).isoformat()
@@ -51,7 +57,7 @@ def collect(source, store=None, maximum=16):
         succeeded = bool(articles) or not errors
     except Exception as error:
         errors.append(f"{type(error).__name__}: {error}"[:400])
-    problem = " | ".join(dict.fromkeys(errors))[:600] or None
+    problem = " | ".join(dict.fromkeys(public_error(error) for error in errors))[:600] or None
     if problem:
         print(f"{source}: {problem}", file=sys.stderr)
     if store:
