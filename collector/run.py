@@ -77,7 +77,13 @@ def collect(source, store=None, maximum=16):
             print(f"{source}: {count} parsed; sample dates: {[item['published_at'] for item in articles[:3]]}")
         succeeded = bool(articles) or not errors
     except Exception as error:
-        errors.append(f"{type(error).__name__}: {error}"[:400])
+        response = getattr(error, "response", None)
+        if isinstance(error, requests.HTTPError) and response is not None:
+            resource = urlsplit(response.url or "").path
+            stage = "robots.txt" if resource == "/robots.txt" else ("RSS feed" if "feed" in resource or "rss" in resource else "publisher content")
+            errors.append(f"Publisher returned HTTP {response.status_code} for {stage}")
+        else:
+            errors.append(f"{type(error).__name__}: {error}"[:400])
     problem = " | ".join(dict.fromkeys(public_error(error) for error in errors))[:600] or None
     if problem:
         print(f"{source}: {problem}", file=sys.stderr)
