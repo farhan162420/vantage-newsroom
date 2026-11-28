@@ -1,9 +1,12 @@
 from datetime import datetime, timedelta, timezone
+
+import requests
 from bs4 import BeautifulSoup
 
 from collector.core import Publisher, canonical, category, clean, stamp, trailing_id
+from collector.feeds import is_restricted
 
-LISTING = "https://bd-news.com/source/ittefaq/"
+LISTINGS = ("https://bd-news.com/latest/", "https://bd-news.com/source/ittefaq/")
 
 def parse_listing(html, now=None, *, publisher_host="ittefaq.com.bd", language="bn"):
     now = now or datetime.now(timezone.utc)
@@ -35,7 +38,18 @@ def parse_listing(html, now=None, *, publisher_host="ittefaq.com.bd", language="
     return list(articles.values())
 
 def collect(known, maximum):
-    articles = parse_listing(Publisher("bd-news.com").get(LISTING))
+    client = Publisher("bd-news.com")
+    articles, errors = {}, []
+    for listing in LISTINGS:
+        try:
+            for story in parse_listing(client.get(listing)):
+                identifier = story["external_id"]
+                if identifier not in articles or story["published_at"] > articles[identifier]["published_at"]:
+                    articles[identifier] = story
+        except (ValueError, requests.RequestException) as error:
+            errors.append(str(error))
+            if is_restricted(error):
+                break
     if not articles:
-        raise ValueError("BD News returned no Ittefaq links with eligible publication timestamps")
-    return articles, []
+        errors.append("BD News returned no Ittefaq links with eligible publication timestamps")
+    return list(articles.values()), errors
