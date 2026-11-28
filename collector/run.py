@@ -8,11 +8,11 @@ from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
 import requests
-from collector.adapters import tbs, star, waadaa, alo, ittefaq, additional, somoy
+from collector.adapters import tbs, star, waadaa, alo, ittefaq, additional, somoy, dbc
 from collector.core import Publisher, trailing_id
 from collector.feeds import authorized_feeds
 
-ADAPTERS = dict(tbs=tbs.collect, star=star.collect, waadaa=waadaa.collect, alo=alo.collect, ittefaq=ittefaq.collect, dbc=additional.dbc, rtv=additional.rtv, tribune=additional.tribune, newage=additional.newage, channel24=additional.channel24, somoy=somoy.collect)
+ADAPTERS = dict(tbs=tbs.collect, star=star.collect, waadaa=waadaa.collect, alo=alo.collect, ittefaq=ittefaq.collect, dbc=dbc.collect, rtv=additional.rtv, tribune=additional.tribune, newage=additional.newage, channel24=additional.channel24, somoy=somoy.collect)
 FEED_PUBLISHERS = {
     "tbs": ("tbsnews.net", trailing_id, "en"),
     "star": ("thedailystar.net", trailing_id, "en"),
@@ -60,7 +60,7 @@ def collect(source, store=None, maximum=16):
     count, errors, succeeded = 0, [], False
     try:
         known = {}
-        if store and source in {"tbs","star","rtv","newage"}:
+        if store and source in {"tbs","star","rtv","newage","dbc"}:
             offset = 0
             while True:
                 entries = store.call("GET", "discovery_cache", params={"source_id":"eq."+source,"select":"url,version","order":"url","limit":500,"offset":offset})

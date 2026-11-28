@@ -1,8 +1,14 @@
 name: Collect news
 on:
   schedule:
-    - cron: '3-58/5 * * * *'
+    - cron: '2-57/5 * * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'collector/**'
+      - '.github/workflows/collect.yml'
+      - 'requirements.txt'
 permissions:
   contents: read
 concurrency:

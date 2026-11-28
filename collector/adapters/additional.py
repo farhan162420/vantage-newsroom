@@ -43,14 +43,6 @@ def match_dated_headlines(originals, listing, now):
             description=None, image_url=None, source_updated_at=None))
     return records
 
-def dbc(known, maximum):
-    home = "https://dbcnews.tv"
-    client = Publisher("dbcnews.tv")
-    soup = BeautifulSoup(client.get(home+"/articles"), "html.parser")
-    originals = [(canonical(urljoin(home,a["href"])), clean(a["title"],1000))
-                 for a in soup.select('article a[title][href^="/articles/"]')]
-    return indexed_dates(originals,"dbc-news",client)
-
 def channel24(known, maximum):
     client = Publisher("channel24bd.tv")
     root = fromstring(client.get("https://www.channel24bd.tv/news-sitemap.xml"))
