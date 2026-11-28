@@ -1,8 +1,10 @@
+import json
+import re
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from itertools import islice
 import unicodedata
-from urllib.parse import urljoin
+from urllib.parse import quote, urljoin
 from xml.etree.ElementTree import ParseError
 
 import requests
@@ -14,9 +16,19 @@ from collector.core import NEWS, SM, Publisher, article_meta, canonical, categor
 from collector.feeds import collect_with_rss, is_restricted
 
 INDEX = "https://bd-news.com/source/"
+DHAKA = timezone(timedelta(hours=6))
 
 def recent(value, now):
     return value and now-timedelta(hours=24)<datetime.fromisoformat(value)<=now
+
+def channel24_time(value):
+    if not isinstance(value, str):
+        return None
+    try:
+        local = datetime.strptime(value, "%A, %d %B %Y, %H:%M")
+        return local.replace(tzinfo=DHAKA).astimezone(timezone.utc).isoformat()
+    except ValueError:
+        return None
 
 def headline_key(title):
     return "".join(c for c in unicodedata.normalize("NFC", title).casefold()
@@ -44,6 +56,47 @@ def match_dated_headlines(originals, listing, now):
     return records
 
 def channel24(known, maximum):
+    api = Publisher("backoffice.channel24bd.tv")
+    now = datetime.now(timezone.utc)
+    rows = {}
+    cursor = ""
+    try:
+        for _ in range(4):
+            payload = json.loads(api.get("https://backoffice.channel24bd.tv/api/v2/latest?limit=50" + cursor))
+            items = payload.get("latest_data")
+            if not isinstance(items, list) or not items:
+                break
+            reached_older_stories = False
+            for item in items:
+                article_id = item.get("ContentID")
+                section = item.get("Slug") or ""
+                headline = clean(item.get("ContentHeading"), 1000)
+                published = channel24_time(item.get("create_date"))
+                if type(article_id) is not int or article_id <= 0 or not headline or not published:
+                    continue
+                if not recent(published, now):
+                    reached_older_stories |= datetime.fromisoformat(published) <= now
+                    continue
+                if not re.fullmatch(r"[a-z0-9-]+", section):
+                    continue
+                slug = quote(item.get("URLAlies") or "", safe="")
+                url = f"https://www.channel24bd.tv/{section}/article/{article_id}/{slug}".rstrip("/")
+                rows[article_id] = dict(url=url, external_id=str(article_id), headline=headline,
+                                        category=category(url), language="bn", published_at=published,
+                                        publication_day=None, description=None, image_url=None,
+                                        source_updated_at=channel24_time(item.get("updated_date")))
+            last_id = items[-1].get("ContentID")
+            if reached_older_stories or len(items) < 50 or type(last_id) is not int:
+                break
+            next_cursor = f"&lastContentID={last_id}"
+            if cursor == next_cursor:
+                break
+            cursor = next_cursor
+    except (ValueError, requests.RequestException) as error:
+        if rows:
+            return list(rows.values()), [str(error)]
+    if rows:
+        return list(rows.values()), []
     client = Publisher("channel24bd.tv")
     root = fromstring(client.get("https://www.channel24bd.tv/news-sitemap.xml"))
     originals = [(canonical(node.findtext(SM+"loc")), clean(node.findtext(f"{NEWS}news/{NEWS}title"),1000))

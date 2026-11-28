@@ -50,9 +50,10 @@ def collect(known, maximum):
         ]
         if recent:
             return recent, []
-    except (ValueError, ParseError, requests.RequestException):
-        pass
+        sitemap_error = "Publisher sitemap supplied no recent dated stories"
+    except (ValueError, ParseError, requests.RequestException) as error:
+        sitemap_error = f"Publisher sitemap unavailable: {error}"
     articles = parse_listing(Publisher("bd-news.com").get(LISTING))
     if not articles:
         raise ValueError("BD News returned no Ittefaq links with eligible publication timestamps")
-    return articles, []
+    return articles, [sitemap_error]
