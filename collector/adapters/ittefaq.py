@@ -1,10 +1,13 @@
 from datetime import datetime, timedelta, timezone
+from xml.etree.ElementTree import ParseError
 
+import requests
 from bs4 import BeautifulSoup
 
-from collector.core import Publisher, canonical, category, clean, stamp, trailing_id
+from collector.core import Publisher, canonical, category, clean, news_xml, stamp, trailing_id
 
 LISTING = "https://bd-news.com/source/ittefaq/"
+SITEMAP = "https://www.ittefaq.com.bd/news-sitemap.xml"
 
 def parse_listing(html, now=None, *, publisher_host="ittefaq.com.bd", language="bn"):
     now = now or datetime.now(timezone.utc)
@@ -36,6 +39,19 @@ def parse_listing(html, now=None, *, publisher_host="ittefaq.com.bd", language="
     return list(articles.values())
 
 def collect(known, maximum):
+    now = datetime.now(timezone.utc)
+    publisher = Publisher("ittefaq.com.bd")
+    try:
+        articles = news_xml(publisher.get(SITEMAP), publisher, trailing_id)
+        recent = [
+            article for article in articles
+            if article["published_at"]
+            and now-timedelta(hours=24) < datetime.fromisoformat(article["published_at"]) <= now
+        ]
+        if recent:
+            return recent, []
+    except (ValueError, ParseError, requests.RequestException):
+        pass
     articles = parse_listing(Publisher("bd-news.com").get(LISTING))
     if not articles:
         raise ValueError("BD News returned no Ittefaq links with eligible publication timestamps")

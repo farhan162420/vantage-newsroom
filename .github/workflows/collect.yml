@@ -13,7 +13,7 @@ permissions:
   contents: read
 concurrency:
   group: vantage-collect
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 jobs:
   collect:
     if: ${{ !github.event.repository.private }}
