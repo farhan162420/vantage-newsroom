@@ -1,7 +1,7 @@
 name: Collect news
 on:
   schedule:
-    - cron: '2-57/5 * * * *'
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -16,17 +16,52 @@ concurrency:
   cancel-in-progress: false
 jobs:
   collect:
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 70
+    permissions:
+      contents: read
+      actions: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
           cache: pip
       - run: pip install -r requirements.txt
-      - run: python -m collector.run ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
+      - name: Collect every five minutes
+        shell: bash
+        run: |
+          tick=$SECONDS
+          for ((run=1; run<=12; run++)); do
+            wait_seconds=$((tick - SECONDS))
+            if ((wait_seconds > 0)); then sleep "$wait_seconds"; fi
+            echo "Collection $run of 12 starting at $(date -u +%FT%TZ)"
+            if ! python -m collector.run; then
+              echo "::warning::Some publishers failed. See source health for details."
+            fi
+            tick=$((tick + 300))
+            if ((tick < SECONDS)); then tick=$((SECONDS + 300)); fi
+          done
+          echo "NEXT_TICK_DELAY=$((tick - SECONDS))" >> "$GITHUB_ENV"
         env:
           SUPABASE_URL: https://geqictmbgokcslyrgijp.supabase.co
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           VANTAGE_SYNDICATION_FEEDS: ${{ secrets.VANTAGE_SYNDICATION_FEEDS }}
+      - name: Queue the next collector
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          # Leave time for the successor to start without a gap in collection.
+          delay=$((NEXT_TICK_DELAY - 35))
+          if ((delay > 0)); then sleep "$delay"; fi
+          for attempt in 1 2 3; do
+            if gh workflow run collect.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"; then
+              exit 0
+            fi
+            if ((attempt < 3)); then sleep 10; fi
+          done
+          exit 1
