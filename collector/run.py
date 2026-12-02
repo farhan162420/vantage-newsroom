@@ -60,7 +60,7 @@ def collect(source, store=None, maximum=16):
     count, errors, succeeded = 0, [], False
     try:
         known = {}
-        if store and source in {"tbs","star","rtv","newage","dbc"}:
+        if store and source in {"tbs","star","ittefaq","rtv","newage","dbc"}:
             offset = 0
             while True:
                 entries = store.call("GET", "discovery_cache", params={"source_id":"eq."+source,"select":"url,version","order":"url","limit":500,"offset":offset})

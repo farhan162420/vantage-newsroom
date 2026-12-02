@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+import logging
 from urllib.parse import urljoin
 
 import requests
@@ -31,10 +32,12 @@ def parse_latest_news(html, publisher, now=None):
         identifier = trailing_id(url)
         headline = clean(link.get_text(" ", strip=True), 1000)
         if identifier and headline:
+            modified = stamp(clock.get("data-modified"))
             articles.setdefault(identifier, dict(
                 url=url, external_id=identifier, headline=headline, description=None,
                 image_url=None, category=category(url), language="bn", published_at=published_at,
-                publication_day=None, source_updated_at=stamp(clock.get("data-modified")),
+                publication_day=None, source_updated_at=modified,
+                discovery_url=url, discovery_version=modified or published_at,
             ))
     return list(articles.values())
 
@@ -77,8 +80,10 @@ def collect(known, maximum):
     except (ValueError, requests.RequestException) as error:
         direct_error = f"Ittefaq Latest News unavailable: {error}"
 
+    logging.warning("%s. Trying the BD News fallback.", direct_error)
     client = Publisher("bd-news.com")
     articles, errors = {}, []
+    direct_ids = {trailing_id(url) for url in known}
     for listing in LISTINGS:
         try:
             for story in parse_listing(client.get(listing)):
@@ -92,4 +97,4 @@ def collect(known, maximum):
     if not articles:
         errors.insert(0, direct_error)
         errors.append("BD News returned no Ittefaq links with eligible publication timestamps")
-    return list(articles.values()), errors
+    return [story for identifier, story in articles.items() if identifier not in direct_ids], errors
